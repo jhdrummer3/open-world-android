@@ -12,6 +12,8 @@ def adb(*a):
 
 
 def screen():
+    # Remove the old copy first: reading fails while the game is moving, and an old copy would fool us.
+    adb("shell", "rm", "-f", "/sdcard/ui.xml")
     adb("shell", "uiautomator", "dump", "/sdcard/ui.xml")
     out = []
     for n in re.findall(r"<node [^>]*>", adb("shell", "cat", "/sdcard/ui.xml")):
@@ -33,16 +35,54 @@ def see(text, secs=15):
     return False
 
 
-def tap(text):
-    for _ in range(5):
+def find(text):
+    # Start the swipes low down: a swipe on the road picture changes speed instead of scrolling.
+    for move in [("2200", "1600")] * 5 + [("300", "1800")] * 4:
         for c, t, b in screen():
-            if c == "Button" and t.startswith(text) and b[2] > b[0] and b[3] > b[1]:
-                adb("shell", "input", "tap", str((b[0] + b[2]) // 2), str((b[1] + b[3]) // 2))
-                time.sleep(1.5)
-                return
-        adb("shell", "input", "swipe", "500", "1500", "500", "900", "300")
+            if c == "Button" and t.startswith(text) and b[2] > b[0] and b[3] - b[1] > 80:
+                return str((b[0] + b[2]) // 2), str((b[1] + b[3]) // 2)
+        adb("shell", "input", "swipe", "540", move[0], "540", move[1], "1500")
         time.sleep(0.7)
     print("FAIL no button", text, [t for _, t, _ in screen()], flush=True)
+    bad.append("button " + text)
+
+
+def tap(text):
+    at = find(text)
+    if at:
+        adb("shell", "input", "tap", *at)
+        time.sleep(1.5)
+
+
+def pause():
+    adb("shell", "input", "keyevent", "BACK")
+    time.sleep(1)
+
+
+def swipe(y1, y2):
+    # Slow, so the page stops where the finger stops.
+    adb("shell", "input", "swipe", "540", str(y1), "540", str(y2), "1500")
+    time.sleep(0.7)
+
+
+def drive(text, secs=1):
+    """While driving: find the button with the game paused, carry on, tap it, wait, pause again.
+    Carrying on scrolls back to the top, so scroll down the same way again before the tap."""
+    for _ in range(3):
+        swipe(300, 1800)
+    for down in range(4):
+        for c, t, b in screen():
+            if c == "Button" and t.startswith(text) and b[2] > b[0] and b[3] - b[1] > 80:
+                adb("shell", "input", "keyevent", "P")
+                time.sleep(0.7)
+                for _ in range(down):
+                    swipe(2200, 1700)
+                adb("shell", "input", "tap", str((b[0] + b[2]) // 2), str((b[1] + b[3]) // 2))
+                time.sleep(secs)
+                pause()
+                return
+        swipe(2200, 1700)
+    print("FAIL no button", text, flush=True)
     bad.append("button " + text)
 
 
@@ -53,9 +93,18 @@ see("What is your player name", 40); tap("Start")
 see("Home: none yet"); tap("Rent Starter Apartment"); see("Signed apartment lease")
 tap("Unlock door"); see("Door unlocked"); tap("Step outside"); see("porch"); tap("Lock door"); see("Ready to head out")
 tap("Jobs"); see("Job board in Maple Ridge")
-tap("Accept: "); see("Job accepted")
-tap("Faster"); tap("Faster"); time.sleep(4); tap("Brake"); time.sleep(4); tap("Get out"); see("step outside")
-tap("Get back in"); see("climb back in")
+# Some jobs need a bigger truck and are refused, so try each one until a drive starts.
+for job in [t for c, t, _ in screen() if c == "Button" and t.startswith("Accept: ")]:
+    tap(job)
+    shown = [t for _, t, _ in screen()]
+    if not any("too small" in t for t in shown):
+        break
+    print("ok   refused, truck too small", flush=True)
+pause(); see("Speed 0 (target 0)"); see("Resume")
+drive("Faster"); see("(target 5)"); drive("Faster", 3); see("Speed 10 (target 10)")
+drive("Slower", 3); see("Speed 5 (target 5)")
+drive("Brake", 5); see("Speed 0 (target 0)")
+drive("Get out"); see("Get back in"); drive("Walk forward"); drive("Get back in"); see("Get out")
 tap("Abandon job"); see("Give up this delivery"); tap("OK"); see("Job abandoned")
 log = adb("logcat", "-d")
 for line in log.splitlines():
