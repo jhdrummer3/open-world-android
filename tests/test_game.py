@@ -153,7 +153,7 @@ with sync_playwright() as p:
         blank = js("[...document.querySelectorAll('button')].filter(b => b.offsetParent && !(b.textContent.trim() || b.ariaLabel)).length")
         check("screen " + n, pg.is_visible("#page-" + n) and blank == 0)
     js("Sfx.unlock()"); pg.wait_for_timeout(1500)
-    check("all sounds load", js("Sfx.loaded()") in ("58 of 58", "57 of 57"), js("Sfx.loaded()"))
+    check("all sounds load", js("Sfx.loaded()") == "86 of 86", js("Sfx.loaded()"))
     js("for (const k of ['truck','car','chevy','ford','corvette']) Sfx.engine(50, 1, true, k); Sfx.engineOff()")
     check("every sound the game asks for exists", js("""async () => {
         const src = await (await fetch('life.js')).text() + await (await fetch('game.js')).text() + await (await fetch('sounds.js')).text();
