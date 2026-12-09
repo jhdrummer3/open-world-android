@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# Primary owners: Carol Weeks and Joshua Hildebrand
 # Start a hidden, silent virtual phone, install the built app and test it, then stop the phone.
 # Run from the android folder: nix-shell emu.nix --run ../tests/android_run.sh
 unset DISPLAY WAYLAND_DISPLAY

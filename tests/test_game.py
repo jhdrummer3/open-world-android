@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# Primary owners: Carol Weeks and Joshua Hildebrand
 # Tests for Open World for Android. Run with tests/run.sh.
 import functools, http.server, os, sys, threading
 from playwright.sync_api import sync_playwright
@@ -45,7 +46,11 @@ with sync_playwright() as p:
 
     pg.fill("#driver-name", "Tester")
     pg.click("#start-game")
-    check("starts with $1,000 on the Home screen", js("data.money") == 1000 and pg.is_visible("#page-home"))
+    check("players get their money, on the Home screen", js("data.money") == 50467.49 and pg.is_visible("#page-home"))
+    check("developers get more, once", js("""['Josh','carol Weeks',' CHASE','Kevin'].every(n => {
+        const d = newSave(); d.driver = n; grantMoney(d); grantMoney(d); return d.money === 2365946; })"""))
+    check("every city has a home and a sound", js("Object.keys(CITIES).every(c => HOMES.some(h => h.city === c) && PLACE_SOUNDS[c] && Sfx)"))
+    js("data.money = 1000; refreshAll()")
     go("bank"); key("bank-actions", "open")
     check("bank says no without home and job", "denied" in status(), status())
     go("home"); key("home-actions", "rent")
@@ -153,7 +158,10 @@ with sync_playwright() as p:
         blank = js("[...document.querySelectorAll('button')].filter(b => b.offsetParent && !(b.textContent.trim() || b.ariaLabel)).length")
         check("screen " + n, pg.is_visible("#page-" + n) and blank == 0)
     js("Sfx.unlock()"); pg.wait_for_timeout(1500)
-    check("all sounds load", js("Sfx.loaded()") == "86 of 86", js("Sfx.loaded()"))
+    check("all sounds load", js("Sfx.loaded()") == "128 of 128", js("Sfx.loaded()"))
+    js("data.home.inside = true; data.home.room = 0; trip = null")
+    js("for (let i = 0; i < 4; i++) walkRoom()"); js("useFurniture('computer')"); pg.wait_for_timeout(1000)
+    js("trip = {rain: true, outside: false}; weatherSounds(20); trip = null; Sfx.engineOff(); Sfx.hush('room')")
     js("for (const k of ['truck','car','chevy','ford','corvette']) Sfx.engine(50, 1, true, k); Sfx.engineOff()")
     check("every sound the game asks for exists", js("""async () => {
         const src = await (await fetch('life.js')).text() + await (await fetch('game.js')).text() + await (await fetch('sounds.js')).text();

@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# Primary owners: Carol Weeks and Joshua Hildebrand
 # Play the game in a hidden browser. Nothing appears on screen and nothing is heard.
 cd "$(dirname "$0")/.."
 unset DISPLAY WAYLAND_DISPLAY

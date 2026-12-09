@@ -1,5 +1,7 @@
 # Open World for Android
 
+Primary owners: Carol Weeks and Joshua Hildebrand.
+
 An accessible driving and life game for blind and sighted players.
 It is the Android version of [Open World](https://github.com/sona-groop/open-road-trucker).
 

@@ -1,3 +1,4 @@
+# Primary owners: Carol Weeks and Joshua Hildebrand
 # A virtual Android phone, for testing Open World.
 let
   pkgs = import <nixpkgs> {

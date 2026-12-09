@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# Primary owners: Carol Weeks and Joshua Hildebrand
 # Tap through Open World on the virtual Android phone (emulator-5554 only, never a real phone).
 # It reads what TalkBack would find on each screen.
 import re, subprocess, sys, time

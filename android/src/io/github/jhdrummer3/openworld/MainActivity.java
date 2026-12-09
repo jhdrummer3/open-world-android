@@ -1,8 +1,9 @@
+/* Primary owners: Carol Weeks and Joshua Hildebrand */
 /*
  * Open World for Android. Shows the game (assets/www) in a WebView and connects it
  * to Android: TalkBack announcements, the phone's text-to-speech voice, keeping the screen
  * on while driving, and the Back button.
- * Copyright (C) 2026 carol. GNU AGPL v3 or later.
+ * Copyright (C) 2026 Carol Weeks and Joshua Hildebrand. GNU AGPL v3 or later.
  */
 package io.github.jhdrummer3.openworld;
 
