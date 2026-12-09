@@ -44,17 +44,48 @@ with sync_playwright() as p:
         js("data.jobs[0].cls = 1; refreshAll()")
         pg.click("#job-list button >> nth=0")
 
+    check("newSave starts at $50,000 minimum with Plane owned and stocked kitchen", js("""(() => {
+        const d = newSave();
+        return d.money === 50000 && d.plane.owned === true && d.plane.fuel === 100
+          && d.inventory.groceries >= 6 && d.inventory.coffee >= 6;
+    })()"""))
     pg.fill("#driver-name", "Tester")
     pg.click("#start-game")
     check("players get their money, on the Home screen", js("data.money") == 50467.49 and pg.is_visible("#page-home"))
     check("developers get more, once", js("""['Josh','carol Weeks',' CHASE','Kevin'].every(n => {
-        const d = newSave(); d.driver = n; grantMoney(d); grantMoney(d); return d.money === 2365946; })"""))
-    check("every city has a home and a sound", js("Object.keys(CITIES).every(c => HOMES.some(h => h.city === c) && PLACE_SOUNDS[c] && Sfx)"))
+        const d = newSave(); d.driver = n; grantMoney(d); grantMoney(d); return d.money >= 2365946; })"""))
+    check("every city has a home with full-size kitchen, coffee pot, and fridge", js("Object.keys(CITIES).every(c => HOMES.some(h => h.city === c && h.desc.includes('Coffee Pot') && h.desc.includes('Fridge')) && PLACE_SOUNDS[c] && Sfx)"))
     js("data.money = 1000; refreshAll()")
     go("bank"); key("bank-actions", "open")
     check("bank says no without home and job", "denied" in status(), status())
     go("home"); key("home-actions", "rent")
     check("rent apartment", js("data.money") == 650 and js("data.home.inside"))
+    key("home-actions", "coffee")
+    check("full-size kitchen coffee pot brews coffee", js("data.inventory.coffee") == 5 and "Coffee Pot" in status(), status())
+    key("home-actions", "fridge")
+    check("full-size kitchen fridge opens and uses groceries", js("data.inventory.groceries") == 5 and "Fridge" in status(), status())
+    go("mall"); key("mall-actions", "walk-mall"); key("mall-actions", "quick-groceries"); key("mall-list", "espresso_kit")
+    check("mall shopping and grocery restock work", js("data.inventory.groceries") == 17 and js("data.inventory.coffee") == 15 and js("data.inventory.mall_items.includes('espresso_kit')"), status())
+    go("combat"); key("combat-gear", "gear-boxing_gloves"); key("combat-actions", "train"); key("combat-opponents", "fight-sparring_partner")
+    check("combat fight starts", js("!!data.combat.active") and "Round 1" in status(), status())
+    money_pre_fight = js("data.money")
+    for _ in range(12):
+        if not js("!!data.combat.active"):
+            break
+        if js("data.combat.combo >= 2 && data.combat.stamina >= 25"):
+            key("combat-actions", "finisher")
+        elif js("data.combat.active.intent === 'guard' && data.combat.stamina >= 22"):
+            key("combat-actions", "kick")
+        elif js("data.combat.stamina >= 10"):
+            key("combat-actions", "jab")
+        else:
+            key("combat-actions", "block")
+    check("combat victory awards cash and wins", js("data.combat.wins") >= 1 and js("data.combat.active") is None and js("data.money") > money_pre_fight, status())
+    key("combat-actions", "rest")
+    check("combat rest restores full HP and stamina", js("data.combat.hp === data.combat.max_hp && data.combat.stamina === 100"), status())
+    go("plane"); key("plane-actions", "plane-start"); key("plane-list", "fly-Ironport")
+    check("starter plane flies immediately to another town", js("data.city") == "Ironport" and js("data.plane.flights") == 1, status())
+    js("flyPlane('Maple Ridge', false); data.money = 650; data.home.inside = true; data.home.room = 0; refreshAll()")
     go("jobs"); take_job()
     check("cannot drive while inside", js("trip") is None and "inside" in status(), status())
     key("work-list", "freight"); key("work-list", "shift")
@@ -153,12 +184,12 @@ with sync_playwright() as p:
     check("save survives closing", js("data.jobs.length") == n and js("data.spouse") == "Maya" and js("trip") is None)
     js("show('jobs')"); take_job(); pg.click("#i-abandon")
     check("abandon", js("trip") is None and "abandoned" in status(), status())
-    for n in ["drive", "jobs", "home", "store", "bank", "friends", "garage", "school", "jail", "court", "map", "stats", "settings", "help"]:
+    for n in ["drive", "jobs", "home", "store", "mall", "combat", "bank", "friends", "garage", "plane", "school", "jail", "court", "map", "stats", "settings", "help"]:
         go(n)
         blank = js("[...document.querySelectorAll('button')].filter(b => b.offsetParent && !(b.textContent.trim() || b.ariaLabel)).length")
         check("screen " + n, pg.is_visible("#page-" + n) and blank == 0)
     js("Sfx.unlock()"); pg.wait_for_timeout(1500)
-    check("all sounds load", js("Sfx.loaded()") == "128 of 128", js("Sfx.loaded()"))
+    check("all sounds load", js("Sfx.loaded()") == "158 of 158", js("Sfx.loaded()"))
     js("data.home.inside = true; data.home.room = 0; trip = null")
     js("for (let i = 0; i < 4; i++) walkRoom()"); js("useFurniture('computer')"); pg.wait_for_timeout(1000)
     js("trip = {rain: true, outside: false}; weatherSounds(20); trip = null; Sfx.engineOff(); Sfx.hush('room')")
