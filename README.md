@@ -3,7 +3,7 @@
 Primary owners: Carol Weeks and Joshua Hildebrand.
 
 An accessible driving and life game for blind and sighted players.
-Start with $50,000 minimum cash ($50,467.49 after starter grant), your own SkyRunner Prop Plane, a full-size kitchen with a Coffee Pot and Fridge in every home, Mall & grocery shopping, Fighting & Combat, and over 150 realistic spatial stereo sound effects.
+Start with $50,000 minimum cash ($50,467.49 after starter grant), your own SkyRunner Prop Plane, a full-size kitchen with a Coffee Pot and Fridge and a Biometric Fingerprint Smart Lock on every home front door, Mall & grocery shopping, Fighting & Combat, and 160 seamless constant stereo soundscapes & realistic effects.
 It is the Android version of [Open World](https://github.com/sona-groop/open-world).
 
 ## Install
