@@ -190,18 +190,18 @@ with sync_playwright() as p:
     js("show('jobs')"); take_job(); pg.click("#i-abandon")
     check("abandon", js("trip") is None and "abandoned" in status(), status())
     for n in ["drive", "jobs", "home", "store", "mall", "combat", "bank", "friends", "garage", "plane", "school", "jail", "court", "map", "stats", "settings", "help",
-              "notifications", "streak", "pregnancy", "build", "pets"]:
+              "notifications", "streak", "pregnancy", "build", "pets", "classes"]:
         go(n)
         blank = js("[...document.querySelectorAll('button')].filter(b => b.offsetParent && !(b.textContent.trim() || b.ariaLabel)).length")
         check("screen " + n, pg.is_visible("#page-" + n) and blank == 0)
     js("Sfx.unlock()"); pg.wait_for_timeout(1500)
-    check("all sounds load", js("Sfx.loaded()") == "212 of 212", js("Sfx.loaded()"))
+    check("all sounds load", js("Sfx.loaded()") == "220 of 220", js("Sfx.loaded()"))
     js("data.home.inside = true; data.home.room = 0; trip = null")
     js("for (let i = 0; i < 4; i++) walkRoom()"); js("useFurniture('computer')"); pg.wait_for_timeout(1000)
     js("trip = {rain: true, outside: false}; weatherSounds(20); trip = null; Sfx.engineOff(); Sfx.hush('room')")
     js("for (const k of ['truck','car','chevy','ford','corvette']) Sfx.engine(50, 1, true, k); Sfx.engineOff()")
     check("every sound the game asks for exists", js("""async () => {
-        const src = await (await fetch('life.js')).text() + await (await fetch('life2.js')).text() + await (await fetch('game.js')).text() + await (await fetch('sounds.js')).text();
+        const src = await (await fetch('life.js')).text() + await (await fetch('life2.js')).text() + await (await fetch('classes.js')).text() + await (await fetch('game.js')).text() + await (await fetch('sounds.js')).text();
         const names = [...src.matchAll(/(?:sfx|play)\\("([a-z_]+)"/g)].map(m => m[1]);
         const res = await Promise.all([...new Set(names)].map(async n => (await fetch(`sounds/${n}.wav`)).ok ? '' : n));
         return res.filter(Boolean).join();
@@ -249,6 +249,36 @@ with sync_playwright() as p:
     picks = js("""(() => { const s = new Set(); let x = 1; const r = () => (x = (x * 16807) % 2147483647) / 2147483647;
         for (let i = 0; i < 300; i++) s.add(everydayLifeSound(new Date(2026, 11, 13, 9, 30), 'Maple Ridge', r)); return [...s]; })()""")
     check("Sunday morning sounds", "life_church_bells" in picks and "life_playground" in picks, str(picks))
+    # ---- 2.9.0: archery classes and college
+    js("data.money = 500000; data.archery = newArchery(); data.college = newCollege(); show('classes'); refreshAll()")
+    check("archery classes listed", js("document.querySelectorAll('#archery-classes button').length") == 6)
+    pg.click('#archery-classes button[data-key="draw"]')
+    check("locked class refused", "Pass Archery 1" in status(), status())
+    pg.click('#archery-classes button[data-key="safety"]')
+    check("archery class started", js("data.archery.end !== null") and "Arrow 1 of 6" in status(), status())
+    for _ in range(6):
+        aim = {-1: "right", 0: "center", 1: "left"}[js("data.archery.end.drift")]
+        pg.click(f'#archery-shoot button[data-key="{aim}"]')
+    check("passed Archery 1 by aiming into the wind", js("data.archery.passed") == 1, status())
+    check("shoot buttons hidden after the end", js("document.querySelectorAll('#archery-shoot button').length") == 0)
+    pg.click('#college-majors button[data-key="justice"]')
+    check("enrolled in criminal justice", js("data.college.major") == "justice")
+    m = js("data.money"); pg.click('#college-actions button[data-key="pay"]')
+    check("tuition paid", js("data.money") == m - 1500)
+    for _ in range(3): pg.click('#college-actions button[data-key="lecture"]')
+    pg.click('#college-actions button[data-key="exam"]')
+    check("exam answers shown and focused", js("document.querySelectorAll('#exam-answers button').length") == 3
+          and js("document.activeElement.parentElement.id") == "exam-answers")
+    for _ in range(3):
+        pos = js("""(() => { const [q, ans] = examQuestion(data);
+            const l = findMajor('justice').courses[data.college.course].lessons.find(x => x[1] === q); return ans.indexOf(l[2]); })()""")
+        pg.locator('#exam-answers button').nth(pos).click()
+    check("course passed with an A", js("data.college.credits") == 4 and "with an A" in status(), status())
+    js("data.college.degrees = ['Test degree']; data.employment = {hired: true, role_id: 'x', role_title: 'Clerk', employer: 'Shop', pay: 200, shifts: 0}; data.bank.opened = false")
+    m = js("data.money"); js("workShift()")
+    check("degree adds 20 percent to a shift", js("data.money") == m + 240, status())
+    pg.reload()
+    check("classes saved", js("data.archery.passed") == 1 and js("data.college.credits") == 4)
     check("no script errors", not errs, str(errs))
     b.close()
 print("FAILED: " + ", ".join(bad) if bad else "All tests passed.")
