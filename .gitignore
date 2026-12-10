@@ -4,3 +4,5 @@ android/build/
 *.apk
 *.log
 __pycache__/
+windows/build/
+windows/cache/
