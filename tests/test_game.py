@@ -51,7 +51,8 @@ with sync_playwright() as p:
     })()"""))
     pg.fill("#driver-name", "Tester")
     pg.click("#start-game")
-    check("players get their money, on the Home screen", js("data.money") == 50467.49 and pg.is_visible("#page-home"))
+    check("players get their money, on the Home screen", js("data.money") == 56467.49 and pg.is_visible("#page-home"))
+    check("daily streak paid once on start", js("data.streak.count") == 1 and js("claimDailyStreak(data)") is None)
     check("developers get more, once", js("""['Josh','carol Weeks',' CHASE','Kevin'].every(n => {
         const d = newSave(); d.driver = n; grantMoney(d); grantMoney(d); return d.money >= 2365946; })"""))
     check("every city has a home with full-size kitchen, coffee pot, and fridge", js("Object.keys(CITIES).every(c => HOMES.some(h => h.city === c && h.desc.includes('Coffee Pot') && h.desc.includes('Fridge')) && PLACE_SOUNDS[c] && Sfx)"))
@@ -188,22 +189,66 @@ with sync_playwright() as p:
     check("save survives closing", js("data.jobs.length") == n and js("data.spouse") == "Maya" and js("trip") is None)
     js("show('jobs')"); take_job(); pg.click("#i-abandon")
     check("abandon", js("trip") is None and "abandoned" in status(), status())
-    for n in ["drive", "jobs", "home", "store", "mall", "combat", "bank", "friends", "garage", "plane", "school", "jail", "court", "map", "stats", "settings", "help"]:
+    for n in ["drive", "jobs", "home", "store", "mall", "combat", "bank", "friends", "garage", "plane", "school", "jail", "court", "map", "stats", "settings", "help",
+              "notifications", "streak", "pregnancy", "build", "pets"]:
         go(n)
         blank = js("[...document.querySelectorAll('button')].filter(b => b.offsetParent && !(b.textContent.trim() || b.ariaLabel)).length")
         check("screen " + n, pg.is_visible("#page-" + n) and blank == 0)
     js("Sfx.unlock()"); pg.wait_for_timeout(1500)
-    check("all sounds load", js("Sfx.loaded()") == "160 of 160", js("Sfx.loaded()"))
+    check("all sounds load", js("Sfx.loaded()") == "212 of 212", js("Sfx.loaded()"))
     js("data.home.inside = true; data.home.room = 0; trip = null")
     js("for (let i = 0; i < 4; i++) walkRoom()"); js("useFurniture('computer')"); pg.wait_for_timeout(1000)
     js("trip = {rain: true, outside: false}; weatherSounds(20); trip = null; Sfx.engineOff(); Sfx.hush('room')")
     js("for (const k of ['truck','car','chevy','ford','corvette']) Sfx.engine(50, 1, true, k); Sfx.engineOff()")
     check("every sound the game asks for exists", js("""async () => {
-        const src = await (await fetch('life.js')).text() + await (await fetch('game.js')).text() + await (await fetch('sounds.js')).text();
+        const src = await (await fetch('life.js')).text() + await (await fetch('life2.js')).text() + await (await fetch('game.js')).text() + await (await fetch('sounds.js')).text();
         const names = [...src.matchAll(/(?:sfx|play)\\("([a-z_]+)"/g)].map(m => m[1]);
         const res = await Promise.all([...new Set(names)].map(async n => (await fetch(`sounds/${n}.wav`)).ok ? '' : n));
         return res.filter(Boolean).join();
     }""") == "")
+    # ---- 2.8.0: friend requests, pregnancy, building, pets, routine, everyday sounds
+    js("show('friends'); data.friends = []; data.spouse = null; refreshAll()")
+    js("sendFriendRequest(DEFAULT_PLAYERS[2])")
+    check("friend request sent", js("data.friend_requests.sent.length") == 1)
+    js("acceptSentRequest(DEFAULT_PLAYERS[2].name)")
+    check("friend request accepted", js("data.friends.includes(DEFAULT_PLAYERS[2].name)") and js("unreadCount(data)") > 0)
+    check("everyone who joined listed", "(you)" in pg.inner_text("#joined-list"))
+    js("data.spouse = 'Maya'; data.money = 500000; show('pregnancy'); refreshAll()")
+    pg.click('#preg-actions button[data-key="days"]')
+    check("quick pregnancy started", js("data.pregnancy.active && data.pregnancy.mode === 'days'"))
+    weeks = js("""[0,1,2,3,4,5,6,7,8,9].map(d => { const p = {...data.pregnancy, start: todayStr(new Date(localDate().getTime() - d * 864e5 - 36e5*0))};
+        const g = pregnancyProgress(p); return [g.trimester, g.month, g.ready]; })""")
+    check("9 days: 3 days per trimester, 1 day per month", [w[0] for w in weeks[:9]] == [1,1,1,2,2,2,3,3,3]
+          and [w[1] for w in weeks[:9]] == list(range(1, 10)) and weeks[9][2] and not weeks[8][2], str(weeks))
+    js("data.pregnancy.start = todayStr(new Date(localDate().getFullYear(), localDate().getMonth(), localDate().getDate() - 6)); refreshAll()")
+    pg.click('#preg-actions button[data-key="appt"]'); pg.click('#preg-actions button[data-key="crave"]')
+    pg.click('#preg-actions button[data-key="talk"]'); pg.click('#preg-actions button[data-key="kick"]')
+    pg.fill("#baby-name", "Rosie"); pg.click('#preg-actions button[data-key="suggest"]')
+    check("appointment, craving, names, kicks", js("data.pregnancy.done_appts.length === 1 && data.pregnancy.craving_fed && data.pregnancy.names.length === 2 && data.pregnancy.kicks === 1"))
+    js("data.pregnancy.start = todayStr(new Date(localDate().getFullYear(), localDate().getMonth(), localDate().getDate() - 9)); refreshAll()")
+    pg.click('#preg-actions button[data-key="birth"]')
+    check("baby born", js("data.children.length") == 1 and js("data.children[0].name") == "Rosie")
+    js("show('pets')"); pg.click('#shelter-list button[data-key="Buddy"]')
+    m = js("data.money"); pg.click('#pets-care button[data-key="feed"]')
+    check("pet adopted, feeding pays $800", js("data.pets.length") == 1 and js("data.money") == m + 800)
+    m = js("data.money"); pg.click('#groomer-list button[data-key="bath"]'); pg.click('#vet-list button[data-key="checkup"]')
+    check("groomer and vet pay $800 each", js("data.money") == m + 1600 - 40 - 75)
+    js("show('build')"); pg.click('#build-lots button[data-key="farm"]')
+    for _ in range(6): pg.click('#build-actions button[data-key="work"]')
+    check("farm built", js("data.builds[0].done") and js("data.home.owned.includes(data.builds[0].id)"))
+    pg.click('#build-actions button[data-key="plant"]')
+    js("data.builds[0].fields.forEach(f => { f.ready_at = 0; })"); m = js("data.money")
+    pg.click('#build-actions button[data-key="harvest"]')
+    check("harvest sells crops", js("data.money") == m + 300)
+    pg.click('#build-actions button[data-key="move"]')
+    check("moved into built farm", js("data.home.active === data.builds[0].id"))
+    js("show('home'); data.home.inside = true; data.home.apt_rented = true; refreshAll()")
+    for k in js("DAILY_ROUTINE.map(r => r.id)"):
+        pg.click(f'#routine-actions button[data-key="r-{k}"]')
+    check("daily routine done", "All done" in pg.inner_text("#routine-info"))
+    picks = js("""(() => { const s = new Set(); let x = 1; const r = () => (x = (x * 16807) % 2147483647) / 2147483647;
+        for (let i = 0; i < 300; i++) s.add(everydayLifeSound(new Date(2026, 11, 13, 9, 30), 'Maple Ridge', r)); return [...s]; })()""")
+    check("Sunday morning sounds", "life_church_bells" in picks and "life_playground" in picks, str(picks))
     check("no script errors", not errs, str(errs))
     b.close()
 print("FAILED: " + ", ".join(bad) if bad else "All tests passed.")
