@@ -6,6 +6,10 @@ An accessible driving and life game for blind and sighted players.
 Start with $50,000 minimum cash ($50,467.49 after starter grant), your own SkyRunner Prop Plane, a full-size kitchen with a Coffee Pot and Fridge and a Biometric Fingerprint Smart Lock on every home front door, Mall & grocery shopping, Fighting & Combat, and 160 seamless constant stereo soundscapes & realistic effects.
 It is the Android version of [Open World](https://github.com/sona-groop/open-world).
 
+## New in 2.9.0: Classes
+
+A new Classes screen with an archery range and a college. Take five archery classes with a coach, from 10 meters to 70 meters, or shoot $15 practice ends: the coach tells you the wind before each arrow, you shoot aiming left, at the center, or aiming right, and you hear the bow, the arrow and your spoken score. At the college, choose Business, Nursing, Computer Science, Education or Criminal Justice: pay $1,500 tuition per course, attend 3 lectures, review your notes and pass a 3-question final exam. Pass all 3 courses to graduate, and every degree makes each job shift pay 20 percent more. Every class, answer and action is a labeled button that works with TalkBack, NVDA, JAWS and Narrator. 8 new real recorded sounds.
+
 ## New in 2.8.0
 
 Notifications, friend requests and a list of everyone who joined, a daily streak ($6,000 each day you play), pregnancy (traditional 9 months or quick 9 days) with doctor appointments, cravings and baby names, build your own home or farm, an animal shelter with groomer, vet and pet store ($800 every time you care for your pet), a daily routine, and real everyday neighborhood sounds.
