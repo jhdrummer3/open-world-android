@@ -279,6 +279,26 @@ with sync_playwright() as p:
     check("degree adds 20 percent to a shift", js("data.money") == m + 240, status())
     pg.reload()
     check("classes saved", js("data.archery.passed") == 1 and js("data.college.credits") == 4)
+    # ---- 2.10.0: college degree career jobs
+    check("every college major unlocks at least 2 degree jobs and valid sounds", js("""async () => {
+        const missingJobs = COLLEGE_MAJORS.filter(m => degreeJobsFor(m.degree).length < 2).map(m => m.id);
+        const sounds = [...new Set(EMPLOYMENT_ROLES.map(r => r.sound).filter(Boolean))];
+        const badSfx = (await Promise.all(sounds.map(async s => (await fetch(`sounds/${s}.wav`)).ok ? '' : s))).filter(Boolean);
+        return JSON.stringify({ missingJobs, badSfx });
+    }""") == '{"missingJobs":[],"badSfx":[]}')
+    js("data.college.degrees = []; data.employment = {hired: false, role_id: null, role_title: '', employer: '', pay: 0, shifts: 0}; show('jobs'); refreshAll()")
+    pg.click('#work-list button[data-key="elem_teacher"]')
+    check("degree job refused without degree", not js("data.employment.hired") and "Bachelor of Arts in Education" in status(), status())
+    js("data.college.degrees = ['Bachelor of Arts in Education']; refreshAll()")
+    check("education degree unlocks teaching jobs and leaves nursing locked",
+          "Degree job:" in pg.inner_text('#work-list button[data-key="elem_teacher"]')
+          and "Degree job:" in pg.inner_text('#work-list button[data-key="special_ed_teacher"]')
+          and "Locked:" in pg.inner_text('#work-list button[data-key="registered_nurse"]'))
+    pg.click('#work-list button[data-key="elem_teacher"]')
+    check("hired as Elementary School Teacher", js("data.employment.role_id") == "elem_teacher", status())
+    m = js("data.money"); js("data.bank.opened = false"); pg.click('#work-list button[data-key="shift"]')
+    check("teaching shift pays degree bonus and speaks teaching task",
+          js("data.money") == m + 744 and "phonics and reading lesson" in status(), status())
     check("no script errors", not errs, str(errs))
     b.close()
 print("FAILED: " + ", ".join(bad) if bad else "All tests passed.")
