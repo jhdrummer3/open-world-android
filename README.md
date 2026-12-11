@@ -6,6 +6,20 @@ An accessible driving and life game for blind and sighted players.
 Start with $50,000 minimum cash ($50,467.49 after starter grant), your own SkyRunner Prop Plane, a full-size kitchen with a Coffee Pot and Fridge and a Biometric Fingerprint Smart Lock on every home front door, Mall & grocery shopping, Fighting & Combat, and 160 seamless constant stereo soundscapes & realistic effects.
 It is the Android version of [Open World](https://github.com/sona-groop/open-world).
 
+## New in 2.12.0: City Life
+
+- Mall: 20 stores, including furniture, clothing, sports, technology, jewelry, books, lingerie and sleepwear, bath and body, toys and baby clothes. Store: eight Main Street shops.
+- Bank: deposit, withdraw and move to or from savings any amount, and a bank card with a fingerprint PIN for every purchase.
+- Jobs at schools, the hospital, doctor's and dentist's offices, stores, restaurants, bars and clubs, the airport, train and bus, movies and concerts. Every job has a 4-question multiple-choice interview; 3 right and you are hired.
+- Seven new college majors, and at least two jobs for every degree.
+- New screens: Restaurants, Bars and Clubs; Airport, Train and Bus; Music and Movies.
+- Map: places to live, work, shop, eat and have fun. Journal: 8 multiple-choice questions about your day. Texting other players.
+- 18 new real recordings at full quality.
+
+## New in 2.11.0: Life Update
+
+LifePulse Atlas joins Open World on the Daily Journal and Life screen (energy, health, mental health, credit score, bills, joint account, children, quote of the day, end of day check-in), plus the Town Plaza (hospital, schools, adult classes), friend search and who is online, six more majors with jobs, and more farm animals.
+
 ## New in 2.10.0: College Degree Careers
 
 Graduating from Open World College on the Classes screen now unlocks two degree-required career jobs on the Jobs screen for each major, with shift-specific tasks and sound effects alongside the 20 percent shift pay bonus: Education (Elementary School Teacher, Special Education Teacher), Business (Staff Accountant, Marketing Manager), Nursing (Registered Nurse, Emergency Room Nurse), Computer Science (Software Developer, Accessibility Engineer), and Criminal Justice (Police Detective, Courtroom Legal Specialist).

@@ -1,0 +1,38 @@
+#!/usr/bin/env python3
+"""Make www/life3_data.js from life_world.py in the Linux game, so every version has the same
+majors, jobs, farm animals, schools, hospital and LifePulse lists.
+
+Usage: python3 tools/export_life.py ../open-world
+Primary owners: Carol Weeks and Joshua Hildebrand. GNU AGPL v3 or later."""
+import json
+import os
+import sys
+
+src = os.path.abspath(sys.argv[1] if len(sys.argv) > 1 else os.path.join(os.path.dirname(__file__), "..", "..", "open-world"))
+sys.path.insert(0, src)
+import life_world as lw  # noqa: E402
+
+out = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "www", "life3_data.js")
+names = ["NEW_MAJORS", "NEW_ROLES", "NEW_FARM_ANIMALS", "FARM_ANIMAL_ABOUT", "SCHOOLS", "ADULT_CLASSES", "HOSPITAL",
+         "MOODS", "FOCUSES", "QUOTES", "MONTHLY_BILL_DAYS", "CREDIT_MIN", "CREDIT_MAX", "ONLINE_WINDOW_SECONDS"]
+with open(out, "w", encoding="utf-8") as f:
+    f.write("// Primary owners: Carol Weeks and Joshua Hildebrand\n")
+    f.write("// Open World 2.11.0 life data, made from life_world.py by tools/export_life.py. Do not edit by hand.\n")
+    for n in names:
+        f.write(f"const {n} = {json.dumps(getattr(lw, n), ensure_ascii=False)};\n")
+print("wrote", out)
+
+# 2.12.0: the city life data (stores, restaurants, travel, jobs, interviews and more) from city_life.py.
+import city_life as cl  # noqa: E402
+
+out = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "www", "city_data.js")
+rename = {"MAJORS": "CITY_MAJORS", "ROLES": "CITY_ROLES"}
+names = ["MAJORS", "ROLES", "JOB_CATEGORIES", "OLD_ROLE_FIELDS", "OLD_ROLE_CATEGORIES", "INTERVIEW", "MALL_STORES",
+         "TOWN_SHOPS", "RESTAURANTS", "VENUE_ACTIONS", "TRAVEL", "CONCERTS", "MOVIES", "SNACKS", "RENTALS",
+         "WORKPLACE_CITIES", "MALL_CITY", "CINEMA", "FINGERS", "CARD_TRIES", "PLACE_KINDS", "AUTO_REPLIES", "JOURNAL_MENTAL"]
+with open(out, "w", encoding="utf-8") as f:
+    f.write("// Primary owners: Carol Weeks and Joshua Hildebrand\n")
+    f.write(f"// Open World {cl.VERSION} city life data, made from city_life.py by tools/export_life.py. Do not edit by hand.\n")
+    for n in names:
+        f.write(f"const {rename.get(n, n)} = {json.dumps(getattr(cl, n), ensure_ascii=False)};\n")
+print("wrote", out)

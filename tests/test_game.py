@@ -40,6 +40,16 @@ with sync_playwright() as p:
     def key(box, k):
         pg.click(f'#{box} [data-key="{k}"]')
 
+    def answer_quiz(plan):
+        """Answer the questions screen. plan: True = right answer, False = wrong, a number = that choice."""
+        for want in plan:
+            if want is True or want is False:
+                right = js("quiz.questions[quiz.choices.length].answer")
+                pick = right if want else (right + 1) % 4
+            else:
+                pick = want
+            pg.locator("#quiz-choices button").nth(pick).click()
+
     def take_job():  # one that fits the truck
         js("data.jobs[0].cls = 1; refreshAll()")
         pg.click("#job-list button >> nth=0")
@@ -93,7 +103,7 @@ with sync_playwright() as p:
     js("flyPlane('Maple Ridge', false); data.money = 650; data.home.inside = true; data.home.room = 0; refreshAll()")
     go("jobs"); take_job()
     check("cannot drive while inside", js("trip") is None and "inside" in status(), status())
-    key("work-list", "freight"); key("work-list", "shift")
+    key("work-list", "freight"); answer_quiz([True, True, True, True]); key("work-list", "shift")
     check("work pays cash", js("data.money") == 970, status())
     go("bank"); key("bank-actions", "open")
     check("bank opens", js("data.bank.opened"))
@@ -195,7 +205,7 @@ with sync_playwright() as p:
         blank = js("[...document.querySelectorAll('button')].filter(b => b.offsetParent && !(b.textContent.trim() || b.ariaLabel)).length")
         check("screen " + n, pg.is_visible("#page-" + n) and blank == 0)
     js("Sfx.unlock()"); pg.wait_for_timeout(1500)
-    check("all sounds load", js("Sfx.loaded()") == "220 of 220", js("Sfx.loaded()"))
+    check("all sounds load", js("Sfx.loaded()") == "238 of 238", js("Sfx.loaded()"))
     js("data.home.inside = true; data.home.room = 0; trip = null")
     js("for (let i = 0; i < 4; i++) walkRoom()"); js("useFurniture('computer')"); pg.wait_for_timeout(1000)
     js("trip = {rain: true, outside: false}; weatherSounds(20); trip = null; Sfx.engineOff(); Sfx.hush('room')")
@@ -295,10 +305,98 @@ with sync_playwright() as p:
           and "Degree job:" in pg.inner_text('#work-list button[data-key="special_ed_teacher"]')
           and "Locked:" in pg.inner_text('#work-list button[data-key="registered_nurse"]'))
     pg.click('#work-list button[data-key="elem_teacher"]')
+    check("a job interview starts with 4 questions", pg.is_visible("#page-quiz") and js("quiz.questions.length") == 4)
+    answer_quiz([True, True, True, False])
     check("hired as Elementary School Teacher", js("data.employment.role_id") == "elem_teacher", status())
+    check("interview score is spoken", "3 of 4" in status(), status())
     m = js("data.money"); js("data.bank.opened = false"); pg.click('#work-list button[data-key="shift"]')
     check("teaching shift pays degree bonus and speaks teaching task",
           js("data.money") == m + 744 and "phonics and reading lesson" in status(), status())
+    # ---- 2.11.0 and 2.12.0
+    check("new screens are in the menu", all(pg.locator(f'#tabs button[data-page="{n}"]').count() == 1
+          for n in ("lifepulse", "town", "restaurants", "travel", "fun")))
+    check("every degree has at least 2 jobs and every job sound exists", js("""async () => {
+        const missingJobs = COLLEGE_MAJORS.filter(m => degreeJobsFor(m.degree).length < 2).map(m => m.id);
+        const sounds = [...new Set(EMPLOYMENT_ROLES.map(r => r.sound).filter(Boolean)), ...MALL_STORES.map(s => s.sound), ...TOWN_SHOPS.map(s => s.sound)];
+        const badSfx = (await Promise.all(sounds.map(async s => (await fetch(`sounds/${s}.wav`)).ok ? '' : s))).filter(Boolean);
+        return JSON.stringify({ majors: COLLEGE_MAJORS.length, missingJobs, badSfx });
+    }""") == '{"majors":18,"missingJobs":[],"badSfx":[]}')
+    js("data.money = 5000; data.home.apt_rented = true; data.bank.opened = true; data.bank.checking = 1000; data.bank.savings = 0; refreshAll()")
+    go("bank")
+    pg.fill("#bank-amount", "123.45"); key("bank-extras", "dep")
+    check("deposit any amount", abs(js("data.bank.checking") - 1123.45) < 0.001 and abs(js("data.money") - 4876.55) < 0.001, status())
+    pg.fill("#bank-amount", "$2,000"); key("bank-extras", "wd")
+    check("cannot withdraw more than checking", abs(js("data.bank.checking") - 1123.45) < 0.001 and "only have" in status(), status())
+    pg.fill("#bank-amount", "23.45"); key("bank-extras", "wd")
+    check("withdraw any amount", abs(js("data.bank.checking") - 1100) < 0.001, status())
+    key("bank-extras", "card"); answer_quiz([6])
+    check("bank card with fingerprint PIN", js("data.city_life.card.has && data.city_life.card.finger") == "Left index finger"
+          and js("data.city_life.pay_with") == "card", status())
+    js("data.children = [{name: 'Emma', days: 200, care: 50}]; show('mall'); refreshAll()")
+    key("mall-stores", "s-toys")
+    m, c = js("data.money"), js("data.bank.checking")
+    key("mall-stores", "i-toys-0"); answer_quiz([6])
+    check("buy a toy by card with the right finger", js("data.money") == m and abs(js("data.bank.checking") - (c - 25)) < 0.001
+          and js("data.children[0].care") > 50, status())
+    key("mall-stores", "i-toys-0"); answer_quiz([0])
+    check("wrong finger is refused", "not recognized" in status() and abs(js("data.bank.checking") - (c - 25)) < 0.001, status())
+    key("mall-stores", "back"); key("mall-stores", "paywith")
+    check("switch to cash", js("data.city_life.pay_with") == "cash")
+    check("mall has the asked-for stores", js("""['Furniture','Clothing','Sports','Technology','Jewelry','Books','Lingerie and sleepwear','Bath and body','Toys','Baby clothes']
+        .every(k => MALL_STORES.some(s => s.kind === k))"""))
+    go("restaurants")
+    check("11 restaurants and 5 bars and clubs", js("RESTAURANTS.filter(v => v.kind === 'restaurant').length") == 11
+          and js("RESTAURANTS.filter(v => v.kind !== 'restaurant').length") == 5)
+    key("rest-list", "v-brass_owl"); m = js("data.money"); key("rest-list", "m-brass_owl-0")
+    check("order a drink at the bar", js("data.money") == m - 7 and "do not drive" in status(), status())
+    key("rest-list", "taxi")
+    check("taxi home", js("data.inventory.buzz") == 0, status())
+    go("travel"); js("data.city = 'Maple Ridge'; refreshAll()")
+    key("travel-list", "t-bus"); key("travel-list", "d-bus-Granite City")
+    check("ride the bus to Granite City", js("data.city") == "Granite City", status())
+    key("travel-list", "back"); key("travel-list", "t-air"); key("travel-list", "d-air-Ocean Bay")
+    check("fly to Ocean Bay", js("data.city") == "Ocean Bay" and js("data.city_life.trips.length") == 2, status())
+    go("fun"); key("fun-list", "snack"); key("fun-list", "m-detective")
+    check("watch a movie with popcorn", "popcorn" in status() and js("data.city_life.movies.length") == 1, status())
+    key("fun-list", "c-thunder")
+    check("go to a concert", "encore" in status(), status())
+    js("data.employment = {hired: false, role_id: null, role_title: '', employer: '', pay: 0, shifts: 0}; show('jobs'); refreshAll()")
+    check("jobs at hospitals, schools and doctor's offices", all(pg.locator(f'#work-list button[data-key="{k}"]').count() == 1
+          for k in ("paramedic", "teacher_aide", "medical_receptionist", "bartender", "baggage_handler", "usher", "bank_teller")))
+    pg.click('#work-list button[data-key="paramedic"]'); answer_quiz([True, True, False, False])
+    check("2 of 4 is not hired", not js("data.employment.hired") and "need 3" in status(), status())
+    pg.click('#work-list button[data-key="paramedic"]'); answer_quiz([True, True, True, True])
+    check("4 of 4 is hired", js("data.employment.role_id") == "paramedic", status())
+    for _ in range(2):
+        key("work-cats", "cat")
+    check("job category filter", js("[...document.querySelectorAll('#work-list button')].every(b => !EMPLOYMENT_ROLES.find(r => r.id === b.dataset.key) || roleCategory(EMPLOYMENT_ROLES.find(r => r.id === b.dataset.key)) === 'hospital')")
+          and pg.locator('#work-list button[data-key="bartender"]').count() == 0)
+    go("lifepulse"); key("lp-actions", "q8"); answer_quiz([0, 0, 1, 0, 0, 1, 2, 3])
+    check("journal's 8 questions", js("data.city_life.journal_answers[todayStr()].length") == 8 and "Paramedic" in js("data.city_life.journal_answers[todayStr()][1].a"), status())
+    check("journal writes the day down", "Daily Journal" not in pg.inner_text("#journal-today") and len(pg.inner_text("#journal-today")) > 40)
+    key("lp-actions", "eod"); answer_quiz([0, 3])
+    check("end of day check-in", "Good night" in status(), status())
+    go("town"); js("data.combat.hp = 10; refreshAll()"); key("town-actions", "h-er")
+    check("hospital emergency room", js("data.combat.hp") == js("data.combat.max_hp"), status())
+    go("map")
+    check("places to live, work and more on the map", pg.locator("#places-list button").count() > 100)
+    js("placeKind = PLACE_KINDS.findIndex(k => k[0] === 'live'); refreshAll()")
+    pg.click('#places-list button:has-text("Rent Ocean Bay Beach Condos")')
+    check("rent a place in any town", js("data.city_life.rental") == "r_ocean" and js("data.home.rent_due") == 1100, status())
+    js("data.phone.model = 'phone_smart'; textTo = 0; refreshAll()"); go("bank")
+    names = js("textablePlayers()")
+    js(f"textTo = {names.index('Ray') if 'Ray' in names else 0}; refreshAll()")
+    pg.fill("#text-message", "Want to get tacos?"); key("text-actions", "send")
+    check("text a player and get a reply", "texted back" in status(), status())
+    js("localStorage.setItem('open-world-messages', JSON.stringify([...JSON.parse(localStorage.getItem('open-world-messages')), {from: 'Mia', to: data.driver, text: 'Movie tonight?', time: Date.now(), read: false}])); lifeChecks()")
+    check("notified of a new text", js("data.notifications[0].text").startswith("You have"))
+    key("text-actions", "read")
+    check("read texts from players", "Movie tonight" in status(), status())
+    go("friends"); pg.fill("#friend-search", "ironport")
+    check("friend search and online list", "matching" in pg.inner_text("#online-list")
+          and all("Ironport" in t or "Chase" in t for t in pg.locator("#friends-list button").all_inner_texts()))
+    pg.reload()
+    check("city life saved", js("data.city_life.card.has && data.city_life.trips.length === 2 && data.life.energy >= 0"))
     check("no script errors", not errs, str(errs))
     b.close()
 print("FAILED: " + ", ".join(bad) if bad else "All tests passed.")
