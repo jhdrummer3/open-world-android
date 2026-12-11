@@ -168,10 +168,10 @@ with sync_playwright() as p:
             if js(f"data.school.lessons.includes('{lesson}') || ('{lesson}' === 'cdl' && data.school.cdl)"):
                 break
         check("school " + lesson, js(f"data.school.lessons.includes('{lesson}') || ('{lesson}' === 'cdl' && data.school.cdl)"), status())
-    go("school"); key("school-list", "written")
-    for n in range(6):
-        key("exam-choices", f"q{n}-0")
-    check("written exam", js("data.school.written") and pg.is_visible("#page-school"), status())
+    js("data.money += 1000; data.school.cdl = false; data.city_life.pay_with = 'cash'"); go("school"); key("school-list", "lic-cdl")
+    answer_quiz([True] * 6)
+    check("CDL written test", js("data.school.written") and js("data.school.cdl") and pg.is_visible("#page-school"), status())
+    js("data.school.cdl = false; data.school.written = false")
 
     # Crime and punishment, with the dice fixed.
     js("data.home.inside = false; data.home.locked = true; data.law.wanted = 0; refreshAll()")
@@ -200,12 +200,12 @@ with sync_playwright() as p:
     js("show('jobs')"); take_job(); pg.click("#i-abandon")
     check("abandon", js("trip") is None and "abandoned" in status(), status())
     for n in ["drive", "jobs", "home", "store", "mall", "combat", "bank", "friends", "garage", "plane", "school", "jail", "court", "map", "stats", "settings", "help",
-              "notifications", "streak", "pregnancy", "build", "pets", "classes", "lifepulse", "town", "restaurants", "travel", "fun"]:
+              "notifications", "streak", "pregnancy", "build", "pets", "classes", "lifepulse", "town", "restaurants", "travel", "fun", "library", "marina", "arcade"]:
         go(n)
         blank = js("[...document.querySelectorAll('button')].filter(b => b.offsetParent && !(b.textContent.trim() || b.ariaLabel)).length")
         check("screen " + n, pg.is_visible("#page-" + n) and blank == 0)
     js("Sfx.unlock()"); pg.wait_for_timeout(1500)
-    check("all sounds load", js("Sfx.loaded()") == "246 of 246", js("Sfx.loaded()"))
+    check("all sounds load", js("Sfx.loaded()") == "259 of 259", js("Sfx.loaded()"))
     js("data.home.inside = true; data.home.room = 0; trip = null")
     js("for (let i = 0; i < 4; i++) walkRoom()"); js("useFurniture('computer')"); pg.wait_for_timeout(1000)
     js("trip = {rain: true, outside: false}; weatherSounds(20); trip = null; Sfx.engineOff(); Sfx.hush('room')")
@@ -410,6 +410,48 @@ with sync_playwright() as p:
         return new Set(s).size === s.length && !bad.length; }"""))
     blank = js("[...document.querySelectorAll('input')].filter(i => !((i.id && document.querySelector(`label[for='${i.id}']`)) || i.closest('label') || i.ariaLabel)).length")
     check("every text box has a label", blank == 0)
+    # ---- 2.14.0
+    js("data.money = 5000000; data.city_life.pay_with = 'cash'; data.school.cdl = false; data.licenses = {}; show('school'); refreshAll()")
+    def right_license():
+        return js("""(() => { const q = quiz.questions[quiz.choices.length]; return q.answer; })()""")
+    key("school-list", "lic-drivers")
+    for _ in range(6):
+        pg.locator("#quiz-choices button").nth(right_license()).click()
+    check("driver's license by written test", js("data.licenses.drivers") is True, status())
+    key("school-list", "lic-cdl")
+    answer_quiz([True, True, True, False, False, False])
+    check("3 of 6 fails the CDL", not js("data.school.cdl"), status())
+    key("school-list", "lic-cdl")
+    answer_quiz([True, True, True, True, False, False])
+    check("4 of 6 earns the CDL", js("data.school.cdl") is True, status())
+    go("marina"); key("marina-list", "buy-fishing")
+    check("buy a fishing boat", js("data.marina.boats.includes('fishing')"), status())
+    key("marina-list", "out-fishing")
+    check("boat needs a boating license", "Boating License" in status(), status())
+    key("marina-list", "lic-boating"); answer_quiz([True] * 6)
+    m = js("data.marina.earned"); key("marina-list", "out-fishing")
+    check("work trip on the water pays", js("data.marina.earned") > m, status())
+    key("marina-list", "trip"); key("marina-list", "out-fishing")
+    check("fun trip on the water", "Sunset" in status(), status())
+    go("arcade"); key("arcade-games", "t10")
+    check("buy arcade tokens", js("data.arcade.tokens") == 10)
+    js("startGame(ARCADE_GAMES.find(g => g.id === 'skee')); clearGame(); skeePrompt()")
+    for _ in range(9):
+        js("clearGame(); arcadeInput(2); clearGame(); if (game) skeePrompt()")
+    check("skee-ball pays tickets", js("game") is None and js("data.arcade.tickets") > 0, status())
+    js("data.arcade.tickets = 100; refreshAll()"); key("prize-list", "prize-0")
+    check("prize counter", "Sticker sheet" in js("data.arcade.prizes.join()"))
+    js("startGame(ARCADE_GAMES[0]); clearGame(); whackNext()")
+    side = js("game.wait"); js("clearGame()"); pg.keyboard.press(str(side + 1)); js("clearGame()")
+    check("whack with the keyboard", js("game.score") == 1)
+    js("game = null")
+    go("library")
+    check("library bookshelf", pg.locator("#lib-books button").count() >= 33)
+    check("chapters from archive files", js("""libChaptersFrom({metadata: {identifier: 'b'}, files: [
+        {name: 'b2.mp3', format: 'VBR MP3', title: 'Two', track: '2/2', length: '60'},
+        {name: 'b1.mp3', format: 'VBR MP3', title: 'One', track: '1/2', length: '01:00'}]}).map(c => c.title + c.seconds).join()""") == "One60,Two60")
+    check("liquor store and spa at the mall", js("MALL_STORES.some(s => s.id === 'liquor') && MALL_STORES.some(s => s.id === 'spa')")
+          and js("[...MALL_STORES, ...TOWN_SHOPS].every(s => s.items.length >= 6)"))
     pg.reload()
     check("city life saved", js("data.city_life.card.has && data.city_life.trips.length === 2 && data.life.energy >= 0"))
     check("no script errors", not errs, str(errs))

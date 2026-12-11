@@ -36,3 +36,17 @@ with open(out, "w", encoding="utf-8") as f:
     for n in names:
         f.write(f"const {rename.get(n, n)} = {json.dumps(getattr(cl, n), ensure_ascii=False)};\n")
 print("wrote", out)
+
+# 2.14.0: library, marina, arcade, license tests, liquor store, spa and more stock, from fun_world.py.
+import fun_world as fw  # noqa: E402
+
+out = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "www", "fun_data.js")
+names = ["LICENSE_TESTS", "TEST_QUESTIONS", "TEST_PASS", "LIBRARY_NAME", "SHELF", "AUDIO_FORMATS", "MARINA_NAME", "YACHT_CLUB_FEE",
+         "BOATS", "FUN_TRIPS", "WORK_TRIPS", "MARINA_ROLES", "BOATING_INTERVIEW", "ARCADE_NAME", "ARCADE_GAMES", "PRIZES",
+         "SKEE_HOLES", "NEW_MALL_STORES", "EXTRA_STOCK"]
+with open(out, "w", encoding="utf-8") as f:
+    f.write("// Primary owners: Carol Weeks and Joshua Hildebrand\n")
+    f.write(f"// Open World {fw.VERSION} data, made from fun_world.py by tools/export_life.py. Do not edit by hand.\n")
+    for n in names:
+        f.write(f"const {n} = {json.dumps(getattr(fw, n), ensure_ascii=False)};\n")
+print("wrote", out)
