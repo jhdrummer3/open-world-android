@@ -200,12 +200,12 @@ with sync_playwright() as p:
     js("show('jobs')"); take_job(); pg.click("#i-abandon")
     check("abandon", js("trip") is None and "abandoned" in status(), status())
     for n in ["drive", "jobs", "home", "store", "mall", "combat", "bank", "friends", "garage", "plane", "school", "jail", "court", "map", "stats", "settings", "help",
-              "notifications", "streak", "pregnancy", "build", "pets", "classes"]:
+              "notifications", "streak", "pregnancy", "build", "pets", "classes", "lifepulse", "town", "restaurants", "travel", "fun"]:
         go(n)
         blank = js("[...document.querySelectorAll('button')].filter(b => b.offsetParent && !(b.textContent.trim() || b.ariaLabel)).length")
         check("screen " + n, pg.is_visible("#page-" + n) and blank == 0)
     js("Sfx.unlock()"); pg.wait_for_timeout(1500)
-    check("all sounds load", js("Sfx.loaded()") == "238 of 238", js("Sfx.loaded()"))
+    check("all sounds load", js("Sfx.loaded()") == "246 of 246", js("Sfx.loaded()"))
     js("data.home.inside = true; data.home.room = 0; trip = null")
     js("for (let i = 0; i < 4; i++) walkRoom()"); js("useFurniture('computer')"); pg.wait_for_timeout(1000)
     js("trip = {rain: true, outside: false}; weatherSounds(20); trip = null; Sfx.engineOff(); Sfx.hush('room')")
@@ -395,6 +395,21 @@ with sync_playwright() as p:
     go("friends"); pg.fill("#friend-search", "ironport")
     check("friend search and online list", "matching" in pg.inner_text("#online-list")
           and all("Ironport" in t or "Chase" in t for t in pg.locator("#friends-list button").all_inner_texts()))
+    # ---- 2.13.0: Livestock Market
+    js("data.builds = []; data.city_life.pay_with = 'cash'; data.money = 20000; show('store'); refreshAll()")
+    key("livestock-list", "buy-pig"); answer_quiz([1])
+    check("saying no starts no farm", js("data.builds.length") == 0)
+    m = js("data.money"); key("livestock-list", "buy-pig"); answer_quiz([0])
+    check("buy a pig and start a farm", js("data.builds.length") == 1 and js("data.builds[0].done && data.builds[0].animals.pig") == 1
+          and js("data.money") == m - 3400, status())
+    key("livestock-list", "buy-duck")
+    check("next animal goes to the same farm without asking", js("data.builds[0].animals.duck") == 1 and js("data.builds.length") == 1, status())
+    check("every farm animal has its own sound file", js("""async () => {
+        const s = FARM_ANIMALS.map(a => a.sound);
+        const bad = (await Promise.all(s.map(async n => (await fetch(`sounds/${n}.wav`)).ok ? '' : n))).filter(Boolean);
+        return new Set(s).size === s.length && !bad.length; }"""))
+    blank = js("[...document.querySelectorAll('input')].filter(i => !((i.id && document.querySelector(`label[for='${i.id}']`)) || i.closest('label') || i.ariaLabel)).length")
+    check("every text box has a label", blank == 0)
     pg.reload()
     check("city life saved", js("data.city_life.card.has && data.city_life.trips.length === 2 && data.life.energy >= 0"))
     check("no script errors", not errs, str(errs))

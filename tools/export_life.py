@@ -29,7 +29,7 @@ out = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "www", "cit
 rename = {"MAJORS": "CITY_MAJORS", "ROLES": "CITY_ROLES"}
 names = ["MAJORS", "ROLES", "JOB_CATEGORIES", "OLD_ROLE_FIELDS", "OLD_ROLE_CATEGORIES", "INTERVIEW", "MALL_STORES",
          "TOWN_SHOPS", "RESTAURANTS", "VENUE_ACTIONS", "TRAVEL", "CONCERTS", "MOVIES", "SNACKS", "RENTALS",
-         "WORKPLACE_CITIES", "MALL_CITY", "CINEMA", "FINGERS", "CARD_TRIES", "PLACE_KINDS", "AUTO_REPLIES", "JOURNAL_MENTAL"]
+         "WORKPLACE_CITIES", "MALL_CITY", "CINEMA", "FINGERS", "CARD_TRIES", "PLACE_KINDS", "AUTO_REPLIES", "JOURNAL_MENTAL", "LIVESTOCK_MARKET", "STARTER_FARM"]
 with open(out, "w", encoding="utf-8") as f:
     f.write("// Primary owners: Carol Weeks and Joshua Hildebrand\n")
     f.write(f"// Open World {cl.VERSION} city life data, made from city_life.py by tools/export_life.py. Do not edit by hand.\n")
