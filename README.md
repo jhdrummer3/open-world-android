@@ -6,6 +6,15 @@ An accessible driving and life game for blind and sighted players.
 Start with $50,000 minimum cash ($50,467.49 after starter grant), your own SkyRunner Prop Plane, a full-size kitchen with a Coffee Pot and Fridge and a Biometric Fingerprint Smart Lock on every home front door, Mall & grocery shopping, Fighting & Combat, and 160 seamless constant stereo soundscapes & realistic effects.
 It is the Android version of [Open World](https://github.com/sona-groop/open-world).
 
+## New in 2.14.0: Library, Marina, Arcade and written license tests
+
+- Library: free LibriVox audiobooks, a 33-book shelf or search any title or author, with bookmarks for every player.
+- Marina and Yacht Club: 14 boats and ships, work and fun trips, Boating and Ship Captain written tests.
+- Arcade: four games played by sound and by sight, tickets and prizes.
+- Driver's License and CDL written tests: 6 questions, 4 right to pass.
+- A liquor store and a day spa at the mall, and every store fully stocked.
+- The Android app may now use the internet, for audiobooks.
+
 ## New in 2.12.0: City Life
 
 - Mall: 20 stores, including furniture, clothing, sports, technology, jewelry, books, lingerie and sleepwear, bath and body, toys and baby clothes. Store: eight Main Street shops.
