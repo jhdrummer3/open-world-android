@@ -6,6 +6,10 @@ An accessible driving and life game for blind and sighted players.
 Start with $50,000 minimum cash ($50,467.49 after starter grant), your own SkyRunner Prop Plane, a full-size kitchen with a Coffee Pot and Fridge and a Biometric Fingerprint Smart Lock on every home front door, Mall & grocery shopping, Fighting & Combat, and 160 seamless constant stereo soundscapes & realistic effects.
 It is the Android version of [Open World](https://github.com/sona-groop/open-world).
 
+## New in 2.15.0: clear sound
+
+Every sound is now full quality (44.1 kHz, uncompressed), made from the original recordings with nothing filtered out, the same as the Linux game.
+
 ## New in 2.14.0: Library, Marina, Arcade and written license tests
 
 - Library: free LibriVox audiobooks, a 33-book shelf or search any title or author, with bookmarks for every player.
